@@ -1,22 +1,130 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-    <meta charset="UTF-8">
-    <title>Ví dụ về PHP trong HTML</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Phòng học nhóm - Video Call</title>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, sans-serif; }
+    body {
+      margin: 0;
+      background: #f4f6f9;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    .join-bar {
+      background: #ffffff;
+      padding: 12px 16px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+      flex-wrap: wrap;
+    }
+    .join-bar input {
+      padding: 10px 12px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 14px;
+      flex: 1;
+      min-width: 160px;
+    }
+    .join-bar button {
+      padding: 10px 18px;
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .join-bar button:hover { background: #1d4ed8; }
+    .join-bar button.leave {
+      background: #dc2626;
+      display: none;
+    }
+    .join-bar button.leave:hover { background: #b91c1c; }
+    #meet-container {
+      flex: 1;
+      width: 100%;
+      background: #111827;
+    }
+  </style>
 </head>
 <body>
-    <h1>Đây là tiêu đề trang</h1>
-    <p>Nội dung tĩnh này được viết bằng HTML.</p>
 
-    <?php
-        // Mã PHP được viết trong thẻ mở và đóng <?php ?>
-        $ten = "Bard";
-        $ngay_sinh = "2023-11-11";
+  <div class="join-bar">
+    <input type="text" id="roomId" placeholder="Nhập ID phòng (vd: tin-hoc-12-nhom1)">
+    <input type="text" id="userName" placeholder="Tên hiển thị của bạn">
+    <button id="btnJoin" onclick="joinRoom()">Vào phòng</button>
+    <button id="btnLeave" class="leave" onclick="leaveRoom()">Rời phòng</button>
+  </div>
 
-        echo "<p>Xin chào, tên tôi là $ten.</p>";
-        echo "<p>Tôi được sinh ra vào ngày $ngay_sinh.</p>";
-    ?>
+  <div id="meet-container"></div>
 
-    <p>Nội dung tĩnh này cũng được viết bằng HTML.</p>
+  <!-- Thư viện Jitsi Meet External API -->
+  <script src="https://meet.jit.si/external_api.js"></script>
+  <script>
+    let api = null;
+
+    function joinRoom() {
+      const roomInput = document.getElementById('roomId').value.trim();
+      const nameInput = document.getElementById('userName').value.trim() || 'Học sinh';
+
+      if (!roomInput) {
+        alert('Vui lòng nhập ID phòng!');
+        return;
+      }
+
+      // Nếu đang ở trong một phòng khác thì đóng phòng cũ trước
+      if (api) {
+        api.dispose();
+      }
+
+      // Làm sạch ID phòng (bỏ dấu cách, ký tự đặc biệt để tránh lỗi URL)
+      const safeRoomName = roomInput.replace(/[^a-zA-Z0-9_-]/g, '');
+
+      const domain = 'meet.jit.si';
+      const options = {
+        roomName: safeRoomName,
+        width: '100%',
+        height: '100%',
+        parentNode: document.querySelector('#meet-container'),
+        userInfo: {
+          displayName: nameInput
+        },
+        configOverwrite: {
+          startWithAudioMuted: true,
+          startWithVideoMuted: false,
+          prejoinPageEnabled: false // Vào thẳng phòng không cần màn hình chờ
+        },
+        interfaceConfigOverwrite: {
+          SHOW_JITSI_WATERMARK: false
+        }
+      };
+
+      api = new JitsiMeetExternalAPI(domain, options);
+
+      document.getElementById('btnJoin').style.display = 'none';
+      document.getElementById('btnLeave').style.display = 'inline-block';
+
+      // Tự động reset nút khi người dùng bấm nút cúp máy trong Jitsi
+      api.addEventListener('videoConferenceLeft', () => {
+        leaveRoom();
+      });
+    }
+
+    function leaveRoom() {
+      if (api) {
+        api.dispose();
+        api = null;
+      }
+      document.getElementById('btnJoin').style.display = 'inline-block';
+      document.getElementById('btnLeave').style.display = 'none';
+    }
+  </script>
+
 </body>
 </html>
