@@ -8,11 +8,19 @@
 <body>
     <script>
         (function () {
-            const urlParams = new URLSearchParams(window.location.search);
-            const testId = urlParams.get('test-id');
+            const params = new URLSearchParams(window.location.search);
+            const testId = params.get('test-id');
+            const topicId = params.get('topic-id') || params.get('ma-chu-de');
 
-            if (testId && testId.trim() !== '') {
-                const deepLink = 'itinthpt://' + encodeURIComponent(testId.trim());
+            let deepLink = null;
+
+            if (topicId && topicId.trim() !== '') {
+                deepLink = 'itinthpt://study?topic-id=' + encodeURIComponent(topicId.trim());
+            } else if (testId && testId.trim() !== '') {
+                deepLink = 'itinthpt://exam?test-id=' + encodeURIComponent(testId.trim());
+            }
+
+            if (deepLink) {
                 window.location.replace(deepLink);
             }
         })();
